@@ -11,7 +11,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/Card";
-import { Calendar, Shuffle, Eye } from "lucide-react";
+import { Calendar, Shuffle, Eye, Wrench } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { Event, User } from "./types";
 
@@ -21,6 +21,7 @@ interface EventDetailsProps {
   selectedParticipantIds: string[];
   setSelectedParticipantIds: React.Dispatch<React.SetStateAction<string[]>>; // Or just (ids: string[]) => void, but passing setter is easier for function updating
   onRefresh: () => void;
+  devMatchesVisible: boolean;
 }
 
 export function EventDetails({
@@ -29,7 +30,9 @@ export function EventDetails({
   selectedParticipantIds,
   setSelectedParticipantIds,
   onRefresh,
+  devMatchesVisible,
 }: EventDetailsProps) {
+  const [showDevMatches, setShowDevMatches] = useState(false);
   const [giftLimit, setGiftLimit] = useState(
     selectedEvent.giftLimit.toString()
   );
@@ -289,7 +292,8 @@ export function EventDetails({
               <span>
                 Çekilişi başlatmak <strong>{selectedEvent.name}</strong>{" "}
                 etkinliği için seçili kişiler ({selectedParticipantIds.length})
-                arasında eşleşmeleri yapacaktır.
+                arasında eşleşmeleri yapacaktır. Önceki eşleşmeler otomatik
+                olarak tekrar kullanılmayacaktır.
                 <br />
                 {selectedParticipantIds.length > 0 && (
                   <span>
@@ -305,6 +309,35 @@ export function EventDetails({
             </>
           )}
         </div>
+
+        {devMatchesVisible &&
+          selectedEvent.matches &&
+          selectedEvent.matches.length > 0 && (
+            <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3">
+              <button
+                type="button"
+                onClick={() => setShowDevMatches((prev) => !prev)}
+                className="flex w-full items-center justify-between text-xs font-medium text-amber-300"
+              >
+                <span className="flex items-center gap-1">
+                  <Wrench className="w-3 h-3" />
+                  Dev: Eşleşmeleri Göster
+                </span>
+                <span>{showDevMatches ? "Gizle" : "Göster"}</span>
+              </button>
+              {showDevMatches && (
+                <ul className="mt-2 space-y-1 text-xs text-white/80">
+                  {selectedEvent.matches.map((match) => (
+                    <li key={match.giver}>
+                      {users.find((u) => u._id === match.giver)?.name ||
+                        match.giver}{" "}
+                      → {match.receiverName || "?"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
       </CardContent>
 
       <ConfirmationModal

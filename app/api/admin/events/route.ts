@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Event from "@/models/Event";
+import PreviousMatch from "@/models/PreviousMatch";
+import User from "@/models/User"; // Ensure User model is registered for populate
 import { verifyToken } from "@/lib/auth";
 import { cookies } from "next/headers";
 
@@ -23,11 +25,42 @@ export async function GET() {
 
   await dbConnect();
 
+  // Server-only toggle; never exposed to the client bundle
+  const devMatchesVisible = process.env.DEV_SHOW_MATCHES === "true";
+
   // Filter by organizerId to ensure isolation
-  const events = await Event.find({ organizerId: payload.userId })
-    .select("-matches.receiver")
-    .sort({ createdAt: -1 });
-  return NextResponse.json({ events });
+  const query = Event.find({ organizerId: payload.userId }).sort({
+    createdAt: -1,
+  });
+
+  if (devMatchesVisible) {
+    query.populate("matches.receiver", "name");
+  } else {
+    query.select("-matches.receiver");
+  }
+
+  const events = await query;
+
+  if (!devMatchesVisible) {
+    return NextResponse.json({ events, devMatchesVisible });
+  }
+
+  const eventsWithReceiverNames = events.map((event) => {
+    const plainEvent = event.toObject();
+    const matches = (plainEvent.matches as any[]).map((match: any) => ({
+      giver: String(match.giver),
+      receiver: String(match.receiver._id),
+      receiverName: match.receiver.name,
+      isRevealed: match.isRevealed,
+      giverRevealedDate: match.giverRevealedDate,
+    }));
+    return { ...plainEvent, matches };
+  });
+
+  return NextResponse.json({
+    events: eventsWithReceiverNames,
+    devMatchesVisible,
+  });
 }
 
 export async function POST(req: Request) {
@@ -116,6 +149,12 @@ export async function DELETE(req: Request) {
       { status: 404 }
     );
   }
+
+  // Un-block this draw's pairs so they can be re-matched in a future event
+  await PreviousMatch.deleteMany({
+    organizerId: payload.userId,
+    sourceEventId: deletedEvent._id,
+  });
 
   return NextResponse.json({ success: true });
 }

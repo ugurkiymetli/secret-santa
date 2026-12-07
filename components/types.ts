@@ -8,7 +8,8 @@ export interface User {
 
 export interface Match {
   giver: string;
-  receiver: string;
+  receiver?: string;
+  receiverName?: string;
   isRevealed: boolean;
   giverRevealedDate?: string;
 }
@@ -20,4 +21,12 @@ export interface Event {
   giftDate?: string;
   status: string;
   matches?: Match[];
+}
+
+export interface PreviousMatch {
+  _id: string;
+  label: string;
+  source: "MANUAL" | "EVENT";
+  giver: Pick<User, "_id" | "name"> | null;
+  receiver: Pick<User, "_id" | "name"> | null;
 }
