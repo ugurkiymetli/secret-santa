@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { verifyToken } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import PreviousMatch from "@/models/PreviousMatch";
+import Event from "@/models/Event";
 import User from "@/models/User";
 
 async function getOrganizerId() {
@@ -22,7 +23,21 @@ export async function GET() {
   }
 
   await dbConnect();
-  const previousMatches = await PreviousMatch.find({ organizerId })
+  
+  // Find all completed events for this organizer
+  const completedEventIds = await Event.find(
+    { organizerId, status: "COMPLETED" },
+    { _id: 1 }
+  ).then((events) => events.map((e) => e._id));
+
+  // Get previous matches from completed events or manual matches
+  const previousMatches = await PreviousMatch.find({
+    organizerId,
+    $or: [
+      { source: "MANUAL" },
+      { source: "EVENT", sourceEventId: { $in: completedEventIds } },
+    ],
+  })
     .populate("giver", "name")
     .populate("receiver", "name")
     .sort({ createdAt: -1 });

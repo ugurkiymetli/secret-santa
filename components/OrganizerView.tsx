@@ -55,7 +55,17 @@ export function OrganizerView() {
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <UserManagement users={users} onRefresh={fetchUsers} />
-          <PreviousMatches users={users} />
+          {selectedEvent?.status === "COMPLETED" ? (
+            <PreviousMatches users={users} />
+          ) : (
+            selectedEvent && (
+              <div className="rounded border border-white/10 bg-black/20 p-4">
+                <p className="text-sm text-white/50">
+                  Önceki eşleşmeler yalnızca tamamlanmış etkinlikler için görüntülenebilir.
+                </p>
+              </div>
+            )
+          )}
         </div>
         <div className="space-y-6">
           <EventManagement

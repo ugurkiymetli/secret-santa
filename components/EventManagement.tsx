@@ -137,15 +137,21 @@ export function EventManagement({
             >
               <span className="font-medium text-white">{event.name}</span>
               <div className="flex items-center gap-2">
-                <span
-                  className={`text-xs px-2 py-1 rounded ${
-                    event.status === "ACTIVE"
-                      ? "bg-green-500/20 text-green-300"
-                      : "bg-white/10 text-white/60"
-                  }`}
-                >
-                  {event.status === "ACTIVE" ? "AKTİF" : event.status}
-                </span>
+              <span
+                className={`text-xs px-2 py-1 rounded ${
+                  event.status === "ACTIVE"
+                    ? "bg-green-500/20 text-green-300"
+                    : event.status === "COMPLETED"
+                    ? "bg-blue-500/20 text-blue-300"
+                    : "bg-white/10 text-white/60"
+                }`}
+              >
+                {event.status === "ACTIVE"
+                  ? "AKTİF"
+                  : event.status === "COMPLETED"
+                  ? "TAMAMLANDI"
+                  : event.status}
+              </span>
                 <Button
                   variant="ghost"
                   size="sm"

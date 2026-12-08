@@ -40,6 +40,13 @@ export function EventDetails({
     selectedEvent.giftLimit.toString()
   );
   const [loading, setLoading] = useState(false);
+  const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
+
+  const isEventPastDate =
+    selectedEvent.giftDate &&
+    new Date(selectedEvent.giftDate) < new Date();
+
+  const isEventCompleted = selectedEvent.status === "COMPLETED";
 
   // Sync state when event changes
   useEffect(() => {
@@ -72,6 +79,27 @@ export function EventDetails({
       setInitialGiftLimit(giftLimit);
       onRefresh(); // To update the list state as well
       toast.success("Hediye limiti güncellendi!");
+    }
+  };
+
+  const handleCompleteEvent = async () => {
+    if (!selectedEvent._id) return;
+
+    const res = await fetch("/api/admin/events", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: selectedEvent._id,
+        status: "COMPLETED",
+      }),
+    });
+
+    if (res.ok) {
+      toast.success("Etkinlik tamamlandı olarak işaretlendi!");
+      onRefresh();
+      setIsCompleteModalOpen(false);
+    } else {
+      toast.error("Etkinliği tamamlayamazken hata oluştu.");
     }
   };
 
@@ -134,6 +162,33 @@ export function EventDetails({
               </Button>
             )}
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-medium text-white/80">
+              Etkinlik Durumu
+            </label>
+            <span
+              className={`text-xs px-2 py-1 rounded font-medium ${
+                isEventCompleted
+                  ? "bg-blue-500/20 text-blue-300"
+                  : "bg-green-500/20 text-green-300"
+              }`}
+            >
+              {isEventCompleted ? "TAMAMLANDI" : "AKTİF"}
+              {isEventPastDate && !isEventCompleted && " (Tarihi Geçti)"}
+            </span>
+          </div>
+          {!isEventCompleted && (
+            <Button
+              onClick={() => setIsCompleteModalOpen(true)}
+              size="sm"
+              className="w-full bg-blue-600 hover:bg-blue-700"
+            >
+              Etkinliği Tamamla
+            </Button>
+          )}
         </div>
 
         {selectedEvent.giftDate && (
@@ -364,6 +419,16 @@ export function EventDetails({
             ? "danger"
             : "default"
         }
+      />
+
+      <ConfirmationModal
+        isOpen={isCompleteModalOpen}
+        onClose={() => setIsCompleteModalOpen(false)}
+        onConfirm={handleCompleteEvent}
+        title="Etkinliği Tamamla"
+        message={`"${selectedEvent.name}" etkinliğini tamamlandı olarak işaretlemek istediğinize emin misiniz? Bu işlemden sonra önceki eşleşmeleri görüntüleyebileceksiniz.`}
+        confirmText="Tamamla"
+        variant="default"
       />
     </Card>
   );

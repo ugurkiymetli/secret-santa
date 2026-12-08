@@ -94,7 +94,7 @@ export async function PUT(req: Request) {
   }
 
   await dbConnect();
-  const { id, giftLimit } = await req.json();
+  const { id, giftLimit, status } = await req.json();
 
   if (!id) {
     return NextResponse.json({ error: "ID required" }, { status: 400 });
@@ -105,9 +105,17 @@ export async function PUT(req: Request) {
   const token = cookieStore.get("token")?.value;
   const payload: any = await verifyToken(token!);
 
+  const updateData: any = {};
+  if (giftLimit !== undefined) {
+    updateData.giftLimit = Number(giftLimit);
+  }
+  if (status !== undefined) {
+    updateData.status = status;
+  }
+
   const event = await Event.findOneAndUpdate(
     { _id: id, organizerId: payload.userId },
-    { giftLimit: Number(giftLimit) },
+    updateData,
     { new: true }
   );
 
